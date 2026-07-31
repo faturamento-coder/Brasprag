@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titulo %}Campos - {{ formulario.nome }}{% endblock %}
+{% block conteudo %}
+<h1 class="titulo-pagina">Configurações</h1>
+<p class="subtitulo-pagina">Área administrativa para usuários, permissões e manutenção dos formulários.</p>
+
+{% include "admin/_abas.html" %}
+
+<div class="card">
+    <div class="card-cabecalho-acoes">
+        <h2 class="titulo-card">Campos de: {{ formulario.nome }}</h2>
+        <a class="link-acao" href="{{ url_for('admin.formularios') }}">&larr; Voltar para formulários</a>
+    </div>
+
+    <table class="tabela">
+        <thead>
+            <tr><th>Nome</th><th>Tipo</th><th>Seção</th><th>Obrigatório</th><th>Opções</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for campo in campos %}
+            <tr>
+                <td>{{ campo.nome }}</td>
+                <td>{{ campo.tipo }}</td>
+                <td>{{ campo.secao or "-" }}</td>
+                <td>{{ "Sim" if campo.obrigatorio else "Não" }}</td>
+                <td>{{ campo.opcoes|join(", ") if campo.opcoes else "-" }}</td>
+                <td>
+                    <form method="POST" action="{{ url_for('admin.mover_campo', campo_id=campo.id, direcao='cima') }}" class="form-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-acao" title="Mover para cima">&uarr;</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('admin.mover_campo', campo_id=campo.id, direcao='baixo') }}" class="form-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-acao" title="Mover para baixo">&darr;</button>
+                    </form>
+                    <a class="link-acao" href="#form-campo" onclick="preencherEdicao({{ campo.id|tojson }}, {{ campo.nome|tojson }}, {{ campo.secao|tojson }}, {{ campo.tipo|tojson }}, {{ campo.obrigatorio|tojson }}, {{ (campo.opcoes|join('; '))|tojson }})">Editar</a>
+                    <form method="POST" action="{{ url_for('admin.excluir_campo', campo_id=campo.id) }}" class="form-inline" onsubmit="return confirm('Excluir este campo?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-acao link-perigo">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="texto-vazio">Nenhum campo cadastrado ainda.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 class="subtitulo-form" id="form-campo">Adicionar / editar campo</h3>
+    <form method="POST" class="formulario-admin" id="formCampo">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="campo_id" id="campo_id" value="">
+
+        <label>Nome do campo</label>
+        <input type="text" name="nome" id="campo_nome" placeholder="Ex: Razão Social" required>
+
+        <label>Seção (agrupa campos na tela, opcional)</label>
+        <input type="text" name="secao" id="campo_secao" placeholder="Ex: Cliente, Financeiro...">
+
+        <label>Tipo do campo</label>
+        <select name="tipo" id="campo_tipo" onchange="atualizarOpcoes()">
+            {% for tipo in tipos_campo %}
+            <option value="{{ tipo }}">{{ tipo }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="opcao-checkbox">
+            <input type="checkbox" name="obrigatorio" id="campo_obrigatorio">
+            Campo obrigatório
+        </label>
+
+        <label>Opções de resposta (separadas por ponto e vírgula)</label>
+        <input type="text" name="opcoes" id="campo_opcoes" placeholder="Ex: Contrato; Avulso">
+
+        <div class="botoes-formulario">
+            <button type="button" class="botao-secundario" onclick="limparFormularioCampo()">Novo Campo</button>
+            <button type="submit">Salvar / Atualizar Campo</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    const tiposComOpcoes = {{ tipos_com_opcoes | tojson }};
+
+    function atualizarOpcoes() {
+        const tipo = document.getElementById("campo_tipo").value;
+        const campoOpcoes = document.getElementById("campo_opcoes");
+
+        if (tipo === "Sim/Não") {
+            campoOpcoes.value = "Sim; Não";
+            campoOpcoes.disabled = true;
+        } else if (tiposComOpcoes.includes(tipo)) {
+            campoOpcoes.disabled = false;
+        } else {
+            campoOpcoes.value = "";
+            campoOpcoes.disabled = true;
+        }
+    }
+
+    function preencherEdicao(id, nome, secao, tipo, obrigatorio, opcoes) {
+        document.getElementById("campo_id").value = id;
+        document.getElementById("campo_nome").value = nome;
+        document.getElementById("campo_secao").value = secao || "";
+        document.getElementById("campo_tipo").value = tipo;
+        document.getElementById("campo_obrigatorio").checked = obrigatorio;
+        document.getElementById("campo_opcoes").value = opcoes || "";
+        atualizarOpcoes();
+    }
+
+    function limparFormularioCampo() {
+        document.getElementById("formCampo").reset();
+        document.getElementById("campo_id").value = "";
+        atualizarOpcoes();
+    }
+
+    atualizarOpcoes();
+</script>
+{% endblock %}

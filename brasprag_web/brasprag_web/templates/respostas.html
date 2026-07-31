@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}Respostas - {{ formulario.nome }}{% endblock %}
+{% block conteudo %}
+<h1 class="titulo-pagina">Respostas: {{ formulario.nome }}</h1>
+<p class="subtitulo-pagina">Todos os registros salvos para este formulário.</p>
+
+<div class="card">
+    <div class="card-cabecalho-acoes">
+        <form method="GET" class="form-busca">
+            <input type="text" name="q" placeholder="Buscar por protocolo ou conteúdo..." value="{{ busca }}">
+            <button type="submit" class="botao-secundario">Buscar</button>
+        </form>
+        <div>
+            <a class="link-acao" href="{{ url_for('forms.preencher', form_id=formulario.id) }}">Novo registro</a>
+            <a class="link-acao" href="{{ url_for('forms.exportar_csv', form_id=formulario.id) }}">Exportar CSV</a>
+        </div>
+    </div>
+
+    {% if submissoes %}
+    <div class="tabela-scroll">
+        <table class="tabela">
+            <thead>
+                <tr>
+                    <th>Protocolo</th>
+                    <th>Data/Hora</th>
+                    <th>Usuário</th>
+                    {% for campo in formulario.campos %}
+                    <th>{{ campo.nome }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in submissoes %}
+                <tr>
+                    <td>{{ s.protocolo }}</td>
+                    <td>{{ s.criado_em.strftime("%d/%m/%Y %H:%M") }}</td>
+                    <td>{{ s.usuario.nome if s.usuario else "-" }}</td>
+                    {% for campo in formulario.campos %}
+                    <td>
+                        {% if campo.tipo == "Anexo" %}
+                            {% set ns = namespace(anexo=none) %}
+                            {% for a in s.anexos %}
+                                {% if a.campo_nome == campo.nome %}{% set ns.anexo = a %}{% endif %}
+                            {% endfor %}
+                            {% if ns.anexo %}
+                            <a href="{{ url_for('forms.baixar_anexo', attachment_id=ns.anexo.id) }}">{{ ns.anexo.nome_original }}</a>
+                            {% else %}
+                            -
+                            {% endif %}
+                        {% else %}
+                            {{ (s.dados or {}).get(campo.nome, "-") }}
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="texto-card">Nenhum registro encontrado.</p>
+    {% endif %}
+</div>
+{% endblock %}

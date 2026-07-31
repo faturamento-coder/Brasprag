@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Login - {{ nome_sistema }}{% endblock %}
+{% block conteudo_publico %}
+<div class="tela-login">
+    <div class="card-login">
+        <div class="logo-login">BRASPRAG</div>
+        <h1>{{ nome_sistema }}</h1>
+        <p class="subtitulo">Acesse sua conta</p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="text" name="username" placeholder="Usuário" autofocus required>
+            <input type="password" name="senha" placeholder="Senha" required>
+            <button type="submit">ENTRAR</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

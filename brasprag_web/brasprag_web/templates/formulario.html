@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block titulo %}{{ formulario.nome }} - {{ nome_sistema }}{% endblock %}
+{% block conteudo %}
+<h1 class="titulo-pagina">{{ formulario.nome }}</h1>
+<p class="subtitulo-pagina">{{ formulario.descricao or "" }}</p>
+
+<div class="card">
+    <div class="card-cabecalho-acoes">
+        <h2 class="titulo-card">Formulário {{ formulario.nome }}</h2>
+        <a class="link-acao" href="{{ url_for('forms.respostas', form_id=formulario.id) }}">Ver respostas salvas</a>
+    </div>
+
+    {% if not campos %}
+    <p class="texto-card">Nenhum campo configurado para este formulário ainda.</p>
+    {% else %}
+    <form method="POST" enctype="multipart/form-data" class="formulario-dinamico">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% set secao_atual = [] %}
+        {% for campo in campos %}
+            {% if campo.secao and campo.secao not in secao_atual %}
+                {% if secao_atual.append(campo.secao) %}{% endif %}
+                <h3 class="secao-formulario">{{ campo.secao }}</h3>
+            {% endif %}
+
+            <div class="campo-formulario">
+                <label>{{ campo.nome }}{% if campo.obrigatorio %} *{% endif %}</label>
+
+                {% if campo.tipo == "Texto Curto" %}
+                    <input type="text" name="campo_{{ campo.id }}" placeholder="{{ campo.nome }}"
+                           value="{{ valores.get('campo_' ~ campo.id, '') if valores else '' }}">
+
+                {% elif campo.tipo == "Número" %}
+                    <input type="number" step="any" name="campo_{{ campo.id }}" placeholder="{{ campo.nome }}"
+                           value="{{ valores.get('campo_' ~ campo.id, '') if valores else '' }}">
+
+                {% elif campo.tipo == "Data" %}
+                    <input type="date" name="campo_{{ campo.id }}"
+                           value="{{ valores.get('campo_' ~ campo.id, '') if valores else '' }}">
+
+                {% elif campo.tipo == "Texto Longo" %}
+                    <textarea name="campo_{{ campo.id }}" rows="4" placeholder="{{ campo.nome }}">{{ valores.get('campo_' ~ campo.id, '') if valores else '' }}</textarea>
+
+                {% elif campo.tipo == "Lista Suspensa" %}
+                    <select name="campo_{{ campo.id }}">
+                        <option value="">Selecione</option>
+                        {% for opcao in campo.opcoes %}
+                        <option value="{{ opcao }}" {% if valores and valores.get('campo_' ~ campo.id) == opcao %}selected{% endif %}>{{ opcao }}</option>
+                        {% endfor %}
+                    </select>
+
+                {% elif campo.tipo in ["Sim/Não", "Múltipla Escolha"] %}
+                    <div class="grupo-opcoes {% if campo.tipo == 'Sim/Não' %}linha{% endif %}">
+                        {% for opcao in campo.opcoes %}
+                        <label class="opcao-radio">
+                            <input type="radio" name="campo_{{ campo.id }}" value="{{ opcao }}"
+                                   {% if valores and valores.get('campo_' ~ campo.id) == opcao %}checked{% endif %}>
+                            {{ opcao }}
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                {% elif campo.tipo == "Caixa de Seleção" %}
+                    <div class="grupo-opcoes">
+                        {% for opcao in campo.opcoes %}
+                        <label class="opcao-checkbox">
+                            <input type="checkbox" name="campo_{{ campo.id }}" value="{{ opcao }}"
+                                   {% if valores and opcao in valores.getlist('campo_' ~ campo.id) %}checked{% endif %}>
+                            {{ opcao }}
+                        </label>
+                        {% endfor %}
+                    </div>
+
+                {% elif campo.tipo == "Anexo" %}
+                    <input type="file" name="campo_{{ campo.id }}">
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="botoes-formulario">
+            <button type="reset" class="botao-secundario">Limpar Formulário</button>
+            <button type="submit">Salvar {{ formulario.nome }}</button>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

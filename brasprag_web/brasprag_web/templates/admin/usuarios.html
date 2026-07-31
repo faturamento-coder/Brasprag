@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários - {{ nome_sistema }}{% endblock %}
+{% block conteudo %}
+<h1 class="titulo-pagina">Configurações</h1>
+<p class="subtitulo-pagina">Área administrativa para usuários, permissões e manutenção dos formulários.</p>
+
+{% include "admin/_abas.html" %}
+
+<div class="card">
+    <h2 class="titulo-card">Cadastro de Usuários</h2>
+    <p class="texto-card">Cadastre, edite, ative/desative usuários do sistema.</p>
+
+    <table class="tabela">
+        <thead>
+            <tr><th>Usuário</th><th>Nome</th><th>Perfil</th><th>Ativo</th><th></th></tr>
+        </thead>
+        <tbody>
+            {% for u in usuarios %}
+            <tr>
+                <td>{{ u.username }}</td>
+                <td>{{ u.nome }}</td>
+                <td>{{ u.perfil }}</td>
+                <td>{{ "Sim" if u.ativo else "Não" }}</td>
+                <td>
+                    <a class="link-acao" href="{{ url_for('admin.usuarios', editar=u.id) }}">Editar</a>
+                    {% if u.username != "admin" %}
+                    <form method="POST" action="{{ url_for('admin.excluir_usuario', user_id=u.id) }}"
+                          class="form-inline" onsubmit="return confirm('Excluir este usuário?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="link-acao link-perigo">Excluir</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <h3 class="subtitulo-form">{{ "Editar usuário" if usuario_edicao else "Novo usuário" }}</h3>
+    <form method="POST" class="formulario-admin">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="user_id" value="{{ usuario_edicao.id if usuario_edicao else '' }}">
+
+        <label>Usuário (login)</label>
+        <input type="text" name="username" value="{{ usuario_edicao.username if usuario_edicao else '' }}" required>
+
+        <label>Nome completo</label>
+        <input type="text" name="nome" value="{{ usuario_edicao.nome if usuario_edicao else '' }}">
+
+        <label>Senha {% if usuario_edicao %}(deixe em branco para manter a atual){% endif %}</label>
+        <input type="password" name="senha" {% if not usuario_edicao %}required{% endif %}>
+
+        <label>Perfil</label>
+        <select name="role_id" required>
+            {% for role in roles %}
+            <option value="{{ role.id }}" {% if usuario_edicao and usuario_edicao.role_id == role.id %}selected{% endif %}>{{ role.nome }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="opcao-checkbox">
+            <input type="checkbox" name="ativo" {% if not usuario_edicao or usuario_edicao.ativo %}checked{% endif %}>
+            Usuário ativo
+        </label>
+
+        <div class="botoes-formulario">
+            {% if usuario_edicao %}
+            <a href="{{ url_for('admin.usuarios') }}" class="botao-secundario">Cancelar edição</a>
+            {% endif %}
+            <button type="submit">Salvar / Atualizar Usuário</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

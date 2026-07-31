@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}Financeiro - {{ nome_sistema }}{% endblock %}
+{% block conteudo %}
+<h1 class="titulo-pagina">Financeiro</h1>
+<p class="subtitulo-pagina">Área financeira e controles internos.</p>
+
+<div class="grade-cartoes">
+    <div class="cartao-metrica cartao-estatico">
+        <span class="cartao-numero">{{ total_cancelamentos }}</span>
+        <span class="cartao-label">Total de cancelamentos</span>
+    </div>
+    <div class="cartao-metrica cartao-estatico cartao-alerta">
+        <span class="cartao-numero">{{ pendencias|length }}</span>
+        <span class="cartao-label">Com pendência financeira</span>
+    </div>
+</div>
+
+<div class="card">
+    <h2 class="titulo-card">Cancelamentos com pendência financeira</h2>
+    <p class="texto-card">
+        Esta lista é montada automaticamente a partir do formulário "Cancelamento de Contrato"
+        (campo "Há pendência financeira?" = Sim). Outros indicadores financeiros podem ser
+        adicionados aqui conforme a necessidade.
+    </p>
+
+    {% if pendencias %}
+    <table class="tabela">
+        <thead>
+            <tr>
+                <th>Protocolo</th>
+                <th>Cliente / Razão Social</th>
+                <th>CNPJ / CPF</th>
+                <th>Data</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in pendencias %}
+            <tr>
+                <td>{{ s.protocolo }}</td>
+                <td>{{ (s.dados or {}).get("Cliente / Razão Social", "-") }}</td>
+                <td>{{ (s.dados or {}).get("CNPJ / CPF", "-") }}</td>
+                <td>{{ s.criado_em.strftime("%d/%m/%Y") }}</td>
+                <td>
+                    {% if cancelamento %}
+                    <a href="{{ url_for('forms.respostas', form_id=cancelamento.id) }}?q={{ s.protocolo }}">Ver detalhes</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="texto-card">Nenhuma pendência financeira registrada no momento.</p>
+    {% endif %}
+</div>
+{% endblock %}
