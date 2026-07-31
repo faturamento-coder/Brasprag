@@ -1,5 +1,0 @@
-<div class="abas-admin">
-    <a href="{{ url_for('admin.usuarios') }}" class="{% if request.endpoint == 'admin.usuarios' %}aba-ativa{% endif %}">Usuários</a>
-    <a href="{{ url_for('admin.perfis') }}" class="{% if request.endpoint == 'admin.perfis' %}aba-ativa{% endif %}">Perfis e Permissões</a>
-    <a href="{{ url_for('admin.formularios') }}" class="{% if request.endpoint in ['admin.formularios', 'admin.campos_formulario'] %}aba-ativa{% endif %}">Formulários</a>
-</div>
